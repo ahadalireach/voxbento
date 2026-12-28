@@ -291,10 +291,15 @@ async def start_transcription_worker(
                     raise WorkerCapacityError(f"System at maximum capacity ({limit} concurrent transcription booths).")
 
                 if provider == "local":
-                    from portal.transcription.providers.local import increment_model_ref, start_eviction_loop
+                    from portal.transcription.providers.local import (
+                        increment_model_ref,
+                        start_eviction_loop,
+                        warm_up_model,
+                    )
 
                     increment_model_ref(model_size)
                     start_eviction_loop()
+                    warm_up_model(model_size)
 
                 new_session = TranscriptionWorkerSession(
                     event_slug,

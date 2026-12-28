@@ -68,6 +68,14 @@ def _reset_translation_metrics():
     translation_metrics.clear()
 
 
+@pytest.fixture(autouse=True)
+def _no_whisper_warm_up(monkeypatch):
+    """Starting a local booth warms its Whisper model; tests must not load or download one."""
+    from portal.transcription.providers import local
+
+    monkeypatch.setattr(local, "warm_up_model", lambda model_size: None)
+
+
 @pytest.fixture(params=["asyncio"])
 def anyio_backend(request):
     return request.param

@@ -76,6 +76,33 @@ def get_model(model_size: str):
             return _loaded_models[model_size].model
 
 
+_warm_tasks: set[asyncio.Task] = set()
+
+
+async def _warm_up(model_size: str) -> None:
+    started = time.monotonic()
+    try:
+        await asyncio.to_thread(get_model, model_size)
+    except Exception:
+        logger.warning("Whisper %s warm-up failed; the first chunk will load it", model_size, exc_info=True)
+        return
+    logger.info("Whisper %s ready in %.1fs", model_size, time.monotonic() - started)
+
+
+def warm_up_model(model_size: str) -> None:
+    """Load (and on first use download) model_size in the background when a booth starts.
+
+    Otherwise the first audio chunk loads it, and on a fresh server the first caption waits minutes
+    for the download. Skipped when the model is in memory already. A failure only logs: the first
+    chunk then loads the model as before. _load_lock keeps the two from loading it twice.
+    """
+    if is_model_loaded(model_size):
+        return
+    task = asyncio.get_running_loop().create_task(_warm_up(model_size))
+    _warm_tasks.add(task)
+    task.add_done_callback(_warm_tasks.discard)
+
+
 async def eviction_loop():
     while True:
         await asyncio.sleep(60 * 15)  # Check every 15 minutes
