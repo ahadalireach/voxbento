@@ -193,6 +193,7 @@ from portal.team import remove_assignment as remove_team_assignment
 from portal.team import revoke_invite_link as revoke_team_invite_link
 from portal.transcription import ALLOWED_MODELS, ProviderConfig, ProviderEnum, get_api_key
 from portal.transcription.constants import RETIRED_OPENAI_REALTIME_MODELS
+from portal.transcription.metrics import transcription_metrics
 from portal.transcription.worker import (
     State,
     WorkerCapacityError,
@@ -2644,6 +2645,20 @@ async def api_room_translation_health(room_id: int):
         "stale": health.stale,
         "window_seconds": int(translation_metrics.window),
         "complete": translation_metrics.complete,
+    }
+
+
+@router.get("/api/rooms/{room_id}/transcription-health", dependencies=[Depends(require_room_event_access)])
+async def api_room_transcription_health(room_id: int):
+    health = transcription_metrics.room(room_id)
+    return {
+        "state": health.state,
+        "transcribed_seconds": round(health.transcribed_seconds),
+        "dropped_seconds": round(health.dropped_seconds),
+        "chunk_seconds_p50": None if health.latency_p50 is None else round(health.latency_p50, 1),
+        "chunk_seconds_p95": None if health.latency_p95 is None else round(health.latency_p95, 1),
+        "window_seconds": int(transcription_metrics.window),
+        "complete": transcription_metrics.complete,
     }
 
 

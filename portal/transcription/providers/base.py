@@ -14,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from portal.database import get_session
 from portal.models import Event
 from portal.transcription.constants import ProviderEnum
+from portal.transcription.metrics import transcription_metrics
 from portal.transcription.vocabulary import SpeechVocabulary
 from portal.translations.vocabulary import speech_keyterms
 
@@ -114,6 +115,13 @@ class TranscriptionProvider:
         drain_requested = asyncio.Event()
         booth_state = BoothTranscriptionState(booth_id=booth_id)
 
+        def audio_seconds(chunk: bytes) -> float:
+            return len(chunk) / (self.sample_rate * 2)
+
+        def count_dropped(chunk: bytes | None) -> None:
+            if chunk and room_id is not None:
+                transcription_metrics.dropped(room_id, audio_seconds(chunk))
+
         async def audio_reader_task() -> bool:
             """Report whether stdout reached EOF. FFmpeg can exit with audio still buffered."""
             while True:
@@ -136,7 +144,7 @@ class TranscriptionProvider:
                 if process.returncode is not None:
                     drain_requested.set()
                 elif queue.full():
-                    queue.get_nowait()
+                    count_dropped(queue.get_nowait())
                     booth_state.chunks_dropped_total += 1
                     booth_state.consecutive_drops += 1
                     logger.warning(
@@ -166,8 +174,9 @@ class TranscriptionProvider:
 
                 if booth_state.consecutive_drops > 3:
                     logger.error("[%s] Overload protection triggered. Pausing inference for up to 10s.", booth_id)
+                    count_dropped(chunk)
                     while not queue.empty():
-                        queue.get_nowait()
+                        count_dropped(queue.get_nowait())
                     await broadcast_callback(booth_id, "[Server overloaded - transcription temporarily paused]")
                     try:
                         async with asyncio.timeout(10):
@@ -185,6 +194,8 @@ class TranscriptionProvider:
                     )
                     consecutive_errors = 0
                     booth_state.consecutive_drops = 0
+                    if room_id is not None:
+                        transcription_metrics.transcribed(room_id, audio_seconds(chunk), time.time() - t0)
 
                     if text:
                         logger.debug(f"[{booth_id}] Transcribed: {text}")

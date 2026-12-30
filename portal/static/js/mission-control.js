@@ -17,6 +17,7 @@
 
 import { createBackoff, finalCloseMessage } from './booth-reconnect.js';
 import { confirmChange } from './confirm-dialog.js';
+import { TRANSCRIPTION_STATES, transcriptionSummary } from './transcription-health.js';
 import { TRANSLATION_STATES, translationSummary } from './translation-health.js';
 
 const root = document.getElementById('mission-control');
@@ -90,6 +91,7 @@ function init() {
     title.id = `mc-room-title-${room.id}`;
     head.appendChild(title);
     head.appendChild(renderFloorCaptions(room));
+    if (room.floor_captions) head.appendChild(renderTranscriptionHealth(room));
     if (room.translation) head.appendChild(renderTranslationHealth(room));
     section.appendChild(head);
     if (room.reports) section.appendChild(renderReports(room.reports));
@@ -213,6 +215,41 @@ function renderFloorCaptions(room) {
 
   start.addEventListener('click', () => send('start'));
   stop.addEventListener('click', () => send('stop'));
+  refresh();
+  setInterval(refresh, 15000);
+  return box;
+}
+
+function renderTranscriptionHealth(room) {
+  const box = el('div', 'mc-captions');
+  const label = el('span', 'mc-captions-label', 'Transcription');
+  const status = el('span', 'mc-pill', 'Checking…');
+  status.id = `mc-transcription-${room.id}`;
+  const reason = el('span', 'mc-captions-reason');
+  box.append(label, status, reason);
+  let checking = false;
+
+  async function refresh() {
+    if (checking) return;
+    checking = true;
+    try {
+      const res = await fetch(`/api/rooms/${room.id}/transcription-health`);
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      const [text, tone] = TRANSCRIPTION_STATES[data.state] || ['Unknown', 'is-busy'];
+      status.textContent = text;
+      status.className = `mc-pill ${tone}`;
+      reason.textContent = transcriptionSummary(data);
+    } catch (err) {
+      status.textContent = 'Unavailable';
+      status.className = 'mc-pill is-problem';
+      reason.textContent = '';
+      console.debug('Transcription health failed', err);
+    } finally {
+      checking = false;
+    }
+  }
+
   refresh();
   setInterval(refresh, 15000);
   return box;

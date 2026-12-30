@@ -68,6 +68,15 @@ def _reset_translation_metrics():
     translation_metrics.clear()
 
 
+@pytest.fixture(autouse=True)
+def _reset_transcription_metrics():
+    from portal.transcription.metrics import transcription_metrics
+
+    transcription_metrics.clear()
+    yield
+    transcription_metrics.clear()
+
+
 @pytest.fixture(params=["asyncio"])
 def anyio_backend(request):
     return request.param

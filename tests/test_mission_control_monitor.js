@@ -121,6 +121,7 @@ const document = {
 
 async function main() {
   const { createBackoff, finalCloseMessage } = await import('../portal/static/js/booth-reconnect.js');
+  const { TRANSCRIPTION_STATES, transcriptionSummary } = await import('../portal/static/js/transcription-health.js');
   const { TRANSLATION_STATES, translationSummary } = await import('../portal/static/js/translation-health.js');
 
   const context = vm.createContext({
@@ -129,6 +130,8 @@ async function main() {
     WebSocket: FakeWebSocket,
     createBackoff,
     finalCloseMessage,
+    TRANSCRIPTION_STATES,
+    transcriptionSummary,
     TRANSLATION_STATES,
     translationSummary,
     confirmChange: async () => true,
@@ -142,6 +145,7 @@ async function main() {
     .readFileSync(path.join(__dirname, '../portal/static/js/mission-control.js'), 'utf8')
     .replace(/^import .* from '\.\/booth-reconnect\.js';\r?\n/m, '')
     .replace(/^import .* from '\.\/confirm-dialog\.js';\r?\n/m, '')
+    .replace(/^import .* from '\.\/transcription-health\.js';\r?\n/m, '')
     .replace(/^import .* from '\.\/translation-health\.js';\r?\n/m, '');
   vm.runInContext(source, context);
 
