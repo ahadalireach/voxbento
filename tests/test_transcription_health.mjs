@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { TRANSCRIPTION_STATES, transcriptionSummary } from '../portal/static/js/transcription-health.js';
+import { TRANSCRIPTION_STATES, hasTranscriptionHealth, transcriptionSummary } from '../portal/static/js/transcription-health.js';
 
 const base = {
   window_seconds: 300,
@@ -51,5 +51,11 @@ assert.equal(
 );
 
 assert.deepEqual(Object.keys(TRANSCRIPTION_STATES).sort(), ['healthy', 'idle', 'lagging']);
+
+// A room with nothing counted (nobody spoke yet, or a streaming provider) doesn't get the line.
+assert.equal(hasTranscriptionHealth({ ...base, state: 'idle' }), false);
+assert.equal(hasTranscriptionHealth({ ...base, state: 'healthy', transcribed_seconds: 30 }), true);
+assert.equal(hasTranscriptionHealth({ ...base, state: 'lagging', dropped_seconds: 6 }), true);
+assert.equal(hasTranscriptionHealth(undefined), false);
 
 console.log('transcription health summary tests passed');

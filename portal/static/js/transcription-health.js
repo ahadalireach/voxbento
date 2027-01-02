@@ -4,6 +4,12 @@ export const TRANSCRIPTION_STATES = {
   lagging: ['Dropping speech', 'is-problem'],
 };
 
+// Only providers that transcribe in chunks (local Whisper, Atlas Cloud) are counted. A room on a streaming
+// provider stays idle for ever, so the line is shown only once a room has something to report.
+export function hasTranscriptionHealth(data) {
+  return Boolean(data) && data.state !== 'idle';
+}
+
 export function transcriptionSummary(data) {
   const minutes = Math.round((data.window_seconds || 300) / 60);
   const partial = data.complete === false ? ' The server is very busy, so only its latest audio is counted.' : '';

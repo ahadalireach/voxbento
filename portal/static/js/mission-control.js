@@ -17,7 +17,7 @@
 
 import { createBackoff, finalCloseMessage } from './booth-reconnect.js';
 import { confirmChange } from './confirm-dialog.js';
-import { TRANSCRIPTION_STATES, transcriptionSummary } from './transcription-health.js';
+import { TRANSCRIPTION_STATES, hasTranscriptionHealth, transcriptionSummary } from './transcription-health.js';
 import { TRANSLATION_STATES, translationSummary } from './translation-health.js';
 
 const root = document.getElementById('mission-control');
@@ -227,6 +227,7 @@ function renderTranscriptionHealth(room) {
   status.id = `mc-transcription-${room.id}`;
   const reason = el('span', 'mc-captions-reason');
   box.append(label, status, reason);
+  box.hidden = true;
   let checking = false;
 
   async function refresh() {
@@ -236,6 +237,7 @@ function renderTranscriptionHealth(room) {
       const res = await fetch(`/api/rooms/${room.id}/transcription-health`);
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
+      box.hidden = !hasTranscriptionHealth(data);
       const [text, tone] = TRANSCRIPTION_STATES[data.state] || ['Unknown', 'is-busy'];
       status.textContent = text;
       status.className = `mc-pill ${tone}`;
