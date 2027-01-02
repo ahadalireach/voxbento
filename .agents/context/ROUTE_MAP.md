@@ -377,6 +377,12 @@ the admin CSRF token (`require_admin_csrf`, `X-CSRF-Token`).
   `TRANSLATION_MAX_LAG_SECONDS`) or `failing` (at least 2 failures, and at least half
   of all outcomes). Mission Control polls it for rooms that translate. `complete` is false while the
   latest 100,000 outcomes no longer cover the whole window.
+- `GET /api/rooms/{room_id}/transcription-health` (room coordinators and owners, #1782)
+  returns `{state, transcribed_seconds, dropped_seconds, chunk_seconds_p50,
+  chunk_seconds_p95, window_seconds, complete}` for the audio the chunked `run_stream`
+  handled in the room over the last 5 minutes. `state` is `idle`, `healthy` or `lagging`
+  (some audio was dropped). Mission Control polls it for rooms with floor captions and
+  shows the line once the state is not `idle`.
 
 `POST /oauth/token` accepts an optional `event` slug for the authorization-code
 grant. A mismatch is rejected before code consumption or membership grants.

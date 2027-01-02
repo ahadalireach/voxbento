@@ -145,6 +145,13 @@ Mission Control shows a **Translation** status for each room that translates, wi
 - **Lagging**: at least one segment was dropped as stale, or, when `TRANSLATION_MAX_LAG_SECONDS` is greater than 0, the slow (p95) start lag is at least half of it.
 - **Healthy**: anything else, including a single failure.
 
+Rooms with floor captions also get a **Transcription** status once their audio has been through a speech model that works in chunks (local Whisper, Atlas Cloud). When a chunk takes longer to transcribe than it lasts, the server drops the oldest waiting audio to stay live, and that speech never reaches the captions. Over the last 5 minutes:
+
+- **Keeping up**: audio was transcribed and none was dropped.
+- **Dropping speech**: some audio was dropped. The line gives the seconds dropped and transcribed, and how long most chunks take. A smaller model, fewer rooms on the same server or a hosted speech service brings it back.
+
+Rooms on a streaming speech service (Deepgram, ElevenLabs, NVIDIA, OpenAI) don't show this status.
+
 ## Self-hosted Translation Server
 
 Operators can point VoxBento at their own OpenAI-compatible `/v1/chat/completions` server (Ollama, llama.cpp `llama-server`, vLLM, LM Studio). Rooms and booths then get persona, style and glossary support without a cloud API key.
